@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шопс-радар</title>
+<style>
+:root{
+  --bg:#0a0a0c; --panel:#121216; --panel2:#1a1a20; --line:#26262e;
+  --text:#f1f1f3; --muted:#8e8e99; --accent:#ff7a1a; --accent2:#ffb066; --ink:#1a1206;
+  --ok:#4cc38a; --warn:#ffb85c; --bad:#ff8a8a;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:9px;align-items:center;margin:2px 2px 14px}
+.brand .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#1a1206;font-weight:900;font-size:18px}
+.brand b{display:block;font-size:14px;letter-spacing:.02em}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;color:var(--muted);font-weight:600;font-size:13px;margin-bottom:4px}
+.nav a:hover{background:var(--panel2);color:var(--text)}
+.nav a.active{background:var(--accent);color:var(--ink)}
+.side-shop{padding:6px 6px 0;margin-top:4px}
+.shop-stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-bottom:6px}
+.shop-stat .lab{color:var(--muted);font-size:11px;line-height:1.2;min-height:26px}
+.shop-stat .val{font-size:18px;font-weight:800;margin-top:2px}
+.shop-stat .d{font-size:10.5px;color:var(--muted);margin-top:2px}
+.side-foot{margin-top:auto;color:var(--muted);font-size:10.5px;padding:8px 4px;line-height:1.5}
+.side-foot a{display:block;color:#b9b9c2;margin-bottom:6px;font-size:11.5px}
+
+.main{min-width:0}
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px 6px;flex-wrap:wrap}
+.pill{background:var(--accent);color:var(--ink);font-weight:800;font-size:15px;padding:9px 18px;border-radius:13px}
+.lead{color:var(--muted);font-size:12.5px;margin:10px 22px 16px}
+.hint{color:var(--muted);font-size:11.5px;margin-top:-8px;margin-bottom:14px}
+.wrap{display:flex;gap:16px;padding:0 22px 40px;align-items:flex-start}
+.content{flex:1;min-width:0}
+.filters{width:290px;flex:0 0 290px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;position:sticky;top:12px;max-height:calc(100vh - 30px);overflow:auto}
+.filters h4{margin:0 0 10px;font-size:13.5px}
+.f-btn{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid transparent;color:var(--text);
+  border-radius:10px;padding:9px 11px;margin-bottom:6px;cursor:pointer;font:inherit;font-size:12.5px}
+.f-btn:hover{border-color:var(--line)}
+.f-btn.on{background:var(--accent);color:var(--ink);font-weight:700}
+.f-title{color:var(--muted);font-size:11px;margin:12px 0 6px;text-transform:none}
+.f-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.f-chip{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 10px;font:inherit;font-size:11.5px;cursor:pointer}
+.f-chip.on{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:700}
+.f-cat-row{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid #1f1f26;font-size:12px;cursor:pointer}
+.f-cat-row:hover{color:var(--accent)}
+.f-search{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:9px 11px;border-radius:10px;font:inherit;margin-bottom:8px}
+.search-row{display:flex;gap:8px;margin-bottom:12px}
+.search-row input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 14px;font:inherit;font-size:13px}
+.btn{background:var(--accent);border:none;color:var(--ink);font-weight:700;border-radius:11px;padding:10px 16px;font:inherit;font-size:13px;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:7px 13px;font:inherit;font-size:12px;cursor:pointer}
+.chip.on{background:rgba(255,122,26,.14);border-color:var(--accent);color:var(--accent2);font-weight:700}
+.days{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.day{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--text);font:inherit}
+.day b{font-size:11px;line-height:1}
+.day span{font-size:9px;color:var(--muted);margin-top:2px}
+.day.on{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.day.on span{color:#3a2606}
+.toggles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toggle{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12px;color:var(--muted);cursor:pointer}
+.toggle.on{border-color:var(--accent);color:var(--text)}
+.sort-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.sort-row select{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:11px;padding:9px 12px;font:inherit;font-size:12.5px}
+.found{margin-left:auto;color:var(--muted);font-size:12px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;gap:12px;min-height:150px;position:relative}
+.thumb{flex:0 0 96px;height:120px;border-radius:12px;background:var(--panel2);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.body{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:10.5px;padding:3px 7px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+a.tag:hover{border-color:var(--accent);color:var(--accent2)}
+.thumb{display:block}
+.tag.hot{background:rgba(255,122,26,.14);border-color:rgba(255,122,26,.5);color:var(--accent2)}
+.card h3{margin:0;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.author{color:var(--muted);font-size:11.5px}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:auto}
+.kpis b{display:block;color:var(--text);font-size:13px;font-weight:700}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.mini{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:5px 9px;font-size:11px;cursor:pointer}
+.mini:hover{border-color:var(--accent)}
+.mini.star.on{color:#ffcf6b;border-color:#6b5522}
+.product{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.product .pic{height:170px;background:var(--panel2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;position:relative}
+.product .pic img{width:100%;height:100%;object-fit:cover}
+.product .pic .fav{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);border:1px solid var(--line);color:#ffcf6b;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+.product .pbody{padding:11px 12px 12px;display:flex;flex-direction:column;gap:5px}
+.product .pbody b{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product .pmeta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}
+.product .pnums{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);border-top:1px solid #1f1f26;padding-top:8px;margin-top:3px}
+.product .pnums b{display:block;color:var(--text);font-size:13px}
+.rating{color:#ffcf6b}
+.empty{color:var(--muted);padding:36px 14px;text-align:center;border:1px dashed var(--line);border-radius:14px;grid-column:1/-1}
+.stat-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat-card .lab{color:var(--muted);font-size:11.5px;display:flex;justify-content:space-between;gap:8px}
+.stat-card .val{font-size:28px;font-weight:800;margin:6px 0 2px}
+.stat-card .sub{color:var(--muted);font-size:11px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h3{margin:0 0 10px;font-size:15px}
+.niche{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid #1f1f26;font-size:12.5px}
+.niche span:last-child{color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:5px;height:130px;margin-top:8px}
+.bar{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:3px;opacity:.85}
+.muted{color:var(--muted)}
+@media(max-width:1180px){.stat-cards{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}}
+@media(max-width:980px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+ .brand{width:100%}.nav{display:flex;flex-wrap:wrap;gap:4px}.side-shop{width:100%;display:flex;gap:6px;overflow:auto}.shop-stat{min-width:120px;flex:1}.side-foot{display:none}
+ .wrap{flex-direction:column}.filters{width:100%;flex:none;position:static;max-height:none}}
+
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:24px;overflow:auto}
+.modal-bg.on{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:1100px;width:100%;padding:18px}
+.modal-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+.modal-head img{width:90px;height:110px;object-fit:cover;border-radius:12px;background:var(--panel2)}
+.modal-head h2{margin:0 0 4px;font-size:17px}
+.modal-close{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 12px;cursor:pointer;font:inherit}
+
+.thumb{position:relative}
+.thumb .pimg{position:absolute;right:4px;bottom:4px;width:44px;height:44px;border-radius:9px;overflow:hidden;
+  background:var(--panel2);border:2px solid var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.thumb .pimg img{width:100%;height:100%;object-fit:cover}
+
+.remix-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;gap:12px;cursor:pointer}
+.remix-card:hover{border-color:var(--accent)}
+.remix-card img{width:96px;height:120px;object-fit:cover;border-radius:12px;background:var(--panel2)}
+.remix-card .rb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.remix-card h3{margin:0;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.remix-slides{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.remix-slides img{width:110px;height:140px;object-fit:cover;border-radius:10px;cursor:pointer;flex:0 0 auto}
+.remix-prompt{width:100%;min-height:170px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font:inherit;font-size:12.5px;line-height:1.45;resize:vertical}
+
+.f-more{margin:10px 0;border-top:1px solid #1f1f26;padding-top:8px}
+.f-more summary{cursor:pointer;color:var(--accent2);font-size:12.5px;margin-bottom:8px}
+.f-btn[disabled]{opacity:.4;cursor:not-allowed}
+
+.leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.lead-card{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--panel2)}
+.lead-pic{flex:0 0 84px;height:104px;border-radius:10px;overflow:hidden;background:var(--panel);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px}
+.lead-pic img{width:100%;height:100%;object-fit:cover}
+.lead-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.lead-title{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lead-post{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.lead-post .tag{font-size:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">Ш</div>
+      <div><b>Шопс Радар</b><small>Находить товары. Замечать рост.</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#today" data-tab="today" class="active">☀ Сегодня</a>
+      <a href="#shops" data-tab="shops">▦ Шопсы</a>
+      <a href="#products" data-tab="products">▣ Товары</a>
+      <a href="#mine" data-tab="mine">▤ Мои страницы</a>
+      <a href="#fav" data-tab="fav">♡ Избранные</a>
+      <a href="#remix" data-tab="remix">✦ Ремикс</a>
+      <a href="#settings" data-tab="settings">⚙ Настройки</a>
+    </nav>
+    <div class="side-shop" id="side-stats"></div>
+    <div class="side-foot">
+      <a href="./" target="_blank">← Дашборд</a>
+      Данные: ВК API, Ozon<br>Обновлено: <span id="updated">—</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="top"><span class="pill" id="pill">Сегодня</span></div>
+    <div class="lead" id="lead"></div>
+    <div class="wrap">
+      <div class="content" id="content"></div>
+      <aside class="filters" id="filters"></aside>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="pmodal"><div class="modal" id="pmodal-body"></div></div>
+
+<script>
+const state = {tab:'today', q:'', sort:'views', order:'desc', day:0, onlyActive:true, cat:'all', type:'all', price:'all', stock:'all', size:'all', views:'all', reaction:'all', rise:false, hot:false, small:false, preset:'all', pot:'all', useMy:false, favTab:false};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = n => (n === null || n === undefined || n === '') ? '—' : Number(n).toLocaleString('ru-RU');
+const favKey = () => 'radar-fav';
+const getFav = () => JSON.parse(localStorage.getItem(favKey()) || '[]');
+const setFav = a => localStorage.setItem(favKey(), JSON.stringify([...new Set(a)]));
+const fmtT = t => t ? new Date(t*1000).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+let POSTS = [], PRODUCTS = [], TODAY = null;
+
+function stockTag(s){
+  if (s === null || s === undefined) return '<span class="tag">остаток ?</span>';
+  if (s <= 0) return '<span class="tag" style="color:#ff8a8a">нет в наличии</span>';
+  if (s < 50) return `<span class="tag" style="color:#ffb85c">остаток ${nf(s)}</span>`;
+  return `<span class="tag" style="color:#4cc38a">остаток ${nf(s)}</span>`;
+}
+function imgUrl(p){
+  if (p && p.image) return p.image;
+  if (p && p.sku) return '';
+  return '';
+}
+
+async function boot(){
+  const loadPosts = async () => {
+    const m = await (await fetch('posts.json')).json();
+    let items = [];
+    for (const f of m.chunks) { const part = await (await fetch(f)).json(); items = items.concat(part); }
+    return { items };
+  };
+  const [a, b, t] = await Promise.all([
+    loadPosts().catch(() => ({items:[]})),
+    fetch('products.json').then(r => r.json()).catch(() => ({items:[]})),
+    fetch('today.json').then(r => r.json()).catch(() => null),
+  ]);
+  POSTS = a.items || []; PRODUCTS = b.items || []; TODAY = t;
+  const h = location.hash.replace('#','');
+  if (['today','shops','products','mine','fav','remix','settings'].includes(h)) state.tab = h;
+  setActive();
+  render();
+}
+function setActive(){
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === state.tab));
+  $('pill').textContent = {today:'Сегодня', shops:'Шопсы', products:'Товары', mine:'Мои страницы', fav:'Избранные', remix:'Ремикс', settings:'Настройки', profile:'Профиль'}[state.tab] || 'Сегодня';
+  $('lead').textContent = {
+    today:'Что публикуют, какие ниши активны и какие товары набирают просмотры.',
+    shops:'Находите публикации по товару, тексту, автору и показателям роста.',
+    products:'Все шопсы одного товара, его показатели и страницы блогеров — в одной карточке.',
+    mine:'Ваши шопсы и страницы — раздел готов под будущий сбор.',
+    fav:'Посты и товары, которые вы отметили.',
+    remix:'Залетевшие шопсы: разбор, почему зашло, и промт для своей версии.'
+  }[state.tab] || '';
+}
+function renderSide(){
+  const day = 24*3600e3;
+  const now = Date.now()/1000;
+  const fresh = POSTS.filter(p => p.age_h <= 24).length;
+  const hot = POSTS.filter(p => (p.growth||0) >= 100).length;
+  const groups = new Set(POSTS.map(p => p.author)).size;
+  $('side-stats').innerHTML = `
+    <div class="shop-stat"><div class="lab">Новых шопсов за 24 часа</div><div class="val">${nf(fresh)}</div></div>
+    <div class="shop-stat"><div class="lab">Взлетающих шопсов</div><div class="val">${nf(hot)}</div></div>
+    <div class="shop-stat"><div class="lab">Каналов с новыми шопсами</div><div class="val">${nf(groups)}</div></div>
+    <div class="shop-stat"><div class="lab">Просмотров в час · рекорд дня</div><div class="val">${nf(Math.round(Math.max(0,...POSTS.map(p=>p.growth||0))))}</div></div>`;
+  const up = POSTS.map(p=>p.age_h||0);
+  $('updated').textContent = POSTS.length ? fmtT(Math.max(...POSTS.map(p=>p.date||0))) : '—';
+}
+
+function inPeriod(p){
+  if (!state.day) return true;
+  if (state.day === 'archive') return p.age_h > 30*24;
+  return p.age_h <= state.day*24;
+}
+function matchBase(x){
+  if (state.q){
+    const q = state.q.toLowerCase();
+    if (!((x.text||'') + ' ' + (x.author||'') + ' ' + (x.sku||'') + ' ' + (x.title||'')).toLowerCase().includes(q)) return false;
+  }
+  if (state.cat !== 'all' && (x.niche||'Другое') !== state.cat) return false;
+  if (state.useMy){ const mine = getMyNiches(); if (mine.length && !mine.includes(x.niche||'Другое')) return false; }
+  if (state.views !== 'all' && (x.views || 0) < Number(state.views)) return false;
+  if (state.price !== 'all'){ if (x.price == null) return false; if (state.price === '1000'){ if (x.price > 1000) return false; } else if (state.price === '500'){ if (x.price > 500) return false; } else if (x.price === '2000'){ if (x.price > 2000) return false; } }
+  if (state.stock !== 'all'){ const s = x.stock; if (s == null) return false; if (state.stock === 'yes' && s <= 0) return false; if (state.stock === 'no' && s > 0) return false; if (state.stock === 'low' && !(s > 0 && s < 50)) return false; }
+  if (state.size !== 'all'){ const s = x.members||0;
+    if (state.size === 'lt200' && s >= 200) return false;
+    if (state.size === 'lt500' && s >= 500) return false;
+    if (state.size === 'lt1000' && s >= 1000) return false;
+    if (state.size === '1000-10000' && (s < 1000 || s > 10000)) return false;
+    if (state.size === '10000-100000' && (s < 10000 || s > 100000)) return false;
+    if (state.size === 'gt100000' && s <= 100000) return false; }
+  if (state.reaction !== 'all'){ const r = x.reaction||0;
+    if (state.reaction === 'weak' && r >= 0.5) return false;
+    if (state.reaction === 'mid' && (r < 0.5 || r >= 2)) return false;
+    if (state.reaction === 'high' && (r < 2 || r >= 5)) return false;
+    if (state.reaction === 'fire' && r < 5) return false; }
+  if (state.preset === 'new3' && (x.age_h || 0) > 72) return false;
+  if (state.preset === 'small' && !((x.growth || 0) > 0 && (x.members || 0) < 1000)) return false;
+  if (state.preset === 'late' && !((x.growth || 0) > 0 && (x.age_h || 0) > 168)) return false;
+  if (state.preset === 'today' && !(((x.growth24 != null ? x.growth24 : (x.growth || 0)) > 0))) return false;
+  if (state.preset === 'strong' && !((x.views || 0) >= 10000)) return false;
+  if (state.rise && !((x.growth || 0) > 0)) return false;
+  if (state.hot && (x.views || 0) < 10000) return false;
+  if (state.small && (x.members || 0) >= 1000) return false;
+  return true;
+}
+function sortPosts(list){
+  const k = state.sort;
+  const val = {views:x=>x.views||0, growth:x=>x.growth||0, growth24:x=>x.growth24||0,
+    likes:x=>x.likes||0, comments:x=>x.comments||0, reposts:x=>x.reposts||0,
+    reaction:x=>x.reaction||0, date:x=>x.date||0}[k] || (x=>x.views||0);
+  const dir = state.order === 'asc' ? 1 : -1;
+  return list.slice().sort((a,b)=> (val(a) - val(b)) * dir);
+}
+
+function getMyNiches(){ return JSON.parse(localStorage.getItem('radar-my-niches') || '[]'); }
+function setMyNiches(a){ localStorage.setItem('radar-my-niches', JSON.stringify(a)); }
+function authorLink(x){
+  const gid = Math.abs(Number(x.owner || 0));
+  if (!gid) return `<span class="tag">${esc(x.author || '—')}</span>`;
+  return `<a class="tag" href="https://vk.ru/club${gid}" target="_blank" rel="noopener">${esc(x.author || '—')}</a>`;
+}
+
+function postCard(x){
+  const fav = getFav().includes(x.id);
+  return `<div class="card">
+    <a class="thumb" href="${esc(x.url)}" target="_blank" rel="noopener">${(x.photo || x.image) ? `<img src="${esc(x.photo || x.image)}" alt="">` : 'фото<br>поста'}${x.photo && x.image ? `<span class="pimg"><img src="${esc(x.image)}" alt=""></span>` : ''}</a>
+    <div class="body">
+      <div class="tags">${authorLink(x)}${x.growth>0?`<span class="tag hot">↗ ${nf(Math.round(x.growth))} просм/час</span>`:''}<span class="tag">${fmtT(x.date)}</span></div>
+      <h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc((x.text||'').slice(0,200))}</a></h3>
+      <div class="author">${x.members?nf(x.members)+' подписчиков':''}</div>
+      <div class="kpis"><span>просмотры<b>${nf(x.views)}</b></span><span>лайки<b>${nf(x.likes)}</b></span><span>комменты<b>${nf(x.comments)}</b></span><span>репосты<b>${nf(x.reposts)}</b></span></div>
+      <div class="tags">${x.sku?`<a class="tag" href="https://ozon.ru/product/${esc(x.sku)}" target="_blank" rel="noopener">арт. ${esc(x.sku)}</a>`:''}${x.price!=null?`<span class="tag">${nf(x.price)} ₽</span>`:''}${stockTag(x.stock)}</div>
+      <div class="card-actions"><a class="mini" href="${esc(x.url)}" target="_blank">Открыть пост</a>${x.sku?`<a class="mini" href="https://ozon.ru/product/${esc(x.sku)}" target="_blank">Товар</a>`:''}<button class="mini star ${fav?'on':''}" data-fav="${esc(x.id)}">${fav?'★':'☆'}</button></div>
+    </div>
+  </div>`;
+}
+function postGrid(list){
+  if (!list.length) return '<div class="empty">Ничего не найдено под эти фильтры.</div>';
+  return '<div class="grid">' + list.map(postCard).join('') + '</div>';
+}
+
+function productCard(x){
+  const fav = getFav().includes('p:'+x.sku);
+  const potCls = x.potential >= 70 ? 'hot' : '';
+  return `<div class="product" data-sku="${esc(x.sku)}">
+    <a class="pic" target="_blank" rel="noopener" href="${x.market==='wb'?`https://www.wildberries.ru/catalog/${esc(x.sku)}/detail.aspx`:`https://ozon.ru/product/${esc(x.sku)}`}">${x.image?`<img src="${esc(x.image)}" alt="">`:'фото товара'}</a><span class="fav" data-fav="p:${esc(x.sku)}">${fav?'★':'☆'}</span>
+    <div class="pbody">
+      <b><a target="_blank" rel="noopener" href="${x.market==='wb'?`https://www.wildberries.ru/catalog/${esc(x.sku)}/detail.aspx`:`https://ozon.ru/product/${esc(x.sku)}`}">${esc(x.title || ('Товар ' + x.sku))}</a></b>
+      <div class="pmeta"><span>${x.shops} шопов</span><span class="${potCls ? 'tag hot' : 'tag'}">Потенциал ${x.potential != null ? x.potential + '%' : '—'}</span></div>
+      ${(x.growth || 0) > 0 ? `<div class="pmeta"><span class="tag hot">↗ +${nf(Math.round(x.growth))} просм/час</span></div>` : ''}
+      <div class="pnums"><span>${x.price!=null?`<b>${nf(x.price)} ₽</b>цена`:'<b>—</b>цена'}</span><span>${x.stock!=null?`<b>${nf(x.stock)}</b>остаток`:'<b>—</b>остаток'}</span><span><b>${nf(x.views)}</b>просмотры</span></div>
+      <div class="card-actions">${x.market==='wb'?`<a class="mini" target="_blank" href="https://www.wildberries.ru/catalog/${esc(x.sku)}/detail.aspx">Открыть товар</a>`:`<a class="mini" target="_blank" href="https://ozon.ru/product/${esc(x.sku)}">Открыть товар</a>`}</div>
+    </div>
+  </div>`;
+}
+
+function dayChips(list){
+  const days = Array.from({length:30}, (_,i)=>i+1);
+  const counts = days.map(d => list.filter(p => p.age_h <= d*24).length);
+  return `<div class="days">` +
+    `<button class="day ${!state.day?'on':''}" data-day="0"><b>Все</b><span>${nf(list.length)}</span></button>` +
+    days.map((d,i)=>`<button class="day ${state.day===d?'on':''}" data-day="${d}"><b>${d}д</b><span>${nf(counts[i])}</span></button>`).join('') +
+    `</div>`;
+}
+function typeChips(){
+  return `<div class="toggles">
+    <label class="toggle ${state.useMy?'on':''}"><input type="checkbox" id="useMy" ${state.useMy?'checked':''}> Мои ниши</label>
+    <label class="toggle ${state.onlyActive?'on':''}"><input type="checkbox" id="onlyActive" ${state.onlyActive?'checked':''}> Только активные</label>
+    <label class="toggle ${state.rise?'on':''}"><input type="checkbox" id="rise" ${state.rise?'checked':''}> Растёт сейчас</label>
+    <label class="toggle ${state.hot?'on':''}"><input type="checkbox" id="hot" ${state.hot?'checked':''}> Только горячие</label>
+    <label class="toggle ${state.small?'on':''}"><input type="checkbox" id="small" ${state.small?'checked':''}> Малые каналы до 1 000</label>
+  </div>`;
+}
+
+function renderShops(){
+  const base = POSTS.filter(matchBase);
+  const list = sortPosts(base.filter(inPeriod));
+  const items = state.onlyActive ? list.filter(x => (x.views||0) > 0) : list;
+  return `
+    <div class="search-row"><input id="q" placeholder="Поиск по шопсам: товар, текст или SKU" value="${esc(state.q)}"><button class="btn" id="go">Найти</button><button class="btn ghost" id="reset">Сбросить</button></div>
+    ${dayChips(base)}
+    <div class="chips">
+      ${[['all','Все шопсы'],['new3','Новинки за 3 дня'],['small','Взлетают в малых каналах'],['late','Поздний взлёт'],['today','Разгоняются сегодня'],['strong','Сильные новинки']].map(([v,l])=>`<button class="chip ${state.preset===v?'on':''}" data-preset="${v}">${l}</button>`).join('')}
+    </div>
+    ${typeChips()}
+    <div class="sort-row">
+      <select id="sort">
+        <option value="growth" ${state.sort === 'growth' ? 'selected' : ''}>По приросту в час</option>
+        <option value="date" ${state.sort === 'date' ? 'selected' : ''}>Сначала новые</option>
+        <option value="growth24" ${state.sort === 'growth24' ? 'selected' : ''}>По росту за сутки</option>
+        <option value="views" ${state.sort === 'views' ? 'selected' : ''}>По просмотрам</option>
+        <option value="likes" ${state.sort === 'likes' ? 'selected' : ''}>По лайкам</option>
+        <option value="comments" ${state.sort === 'comments' ? 'selected' : ''}>По комментариям</option>
+        <option value="reposts" ${state.sort === 'reposts' ? 'selected' : ''}>По репостам</option>
+        <option value="reaction" ${state.sort === 'reaction' ? 'selected' : ''}>По реакции аудитории</option>
+      </select>
+      <select id="order">
+        <option value="desc" ${state.order === 'desc' ? 'selected' : ''}>По убыванию</option>
+        <option value="asc" ${state.order === 'asc' ? 'selected' : ''}>По возрастанию</option>
+      </select>
+      <select id="views">
+        <option value="all" ${state.views === 'all' ? 'selected' : ''}>Любые просмотры</option>
+        <option value="1000" ${state.views === '1000' ? 'selected' : ''}>От 1 000</option>
+        <option value="10000" ${state.views === '10000' ? 'selected' : ''}>От 10 000</option>
+        <option value="100000" ${state.views === '100000' ? 'selected' : ''}>От 100 000</option>
+      </select>
+      <span class="found">Найдено ${nf(items.length)}</span>
+    </div>
+    <div class="hint">Посты ранжируются по приросту просмотров.</div>
+    ${postGrid(items)}`;
+}
+
+function renderProducts(){
+  let rows = PRODUCTS.slice();
+  if (state.q) { const q = state.q.toLowerCase(); rows = rows.filter(r => ((r.title||'') + ' ' + (r.sku||'')).toLowerCase().includes(q)); }
+  if (state.price !== 'all') rows = rows.filter(r => r.price != null && r.price <= Number(state.price));
+  if (state.stock !== 'all') rows = rows.filter(r => { const s=r.stock; if (s==null) return false; if (state.stock==='yes') return s>0; if (state.stock==='no') return s<=0; return s>0 && s<50; });
+  if (state.cat !== 'all') rows = rows.filter(r => (r.category||'') === state.cat);
+  rows.sort((a,b)=> {
+    if (state.sort === 'growth') return (b.growth||0) - (a.growth||0);
+    if (state.sort === 'shops') return (b.shops||0) - (a.shops||0);
+    if (state.sort === 'likes') return (b.likes||0) - (a.likes||0);
+    return (b.views||0) - (a.views||0);
+  });
+  return `
+    <div class="search-row"><input id="q" placeholder="Название товара или SKU" value="${esc(state.q)}"><button class="btn" id="go">Найти</button><button class="btn ghost" id="reset">Сбросить</button></div>
+    <div class="chips">
+      <button class="chip ${state.type==='all'?'on':''}" data-type="all">Все товары</button>
+      <button class="chip ${state.type==='new'?'on':''}" data-type="new">Сильные новинки</button>
+      <button class="chip ${state.type==='hot'?'on':''}" data-type="hot">Взлетают в малых каналах</button>
+    </div>
+    <div class="days">${Array.from({length:30},(_,i)=>i+1).map(d=>`<button class="day" data-day="${d}"><b>${d}д</b><span>—</span></button>`).join('')}</div>
+    <div class="sort-row"><select id="sort">
+      <option value="views" ${state.sort === 'views' ? 'selected' : ''}>Просмотры</option>
+      <option value="growth" ${state.sort === 'growth' ? 'selected' : ''}>По приросту в час</option>
+      <option value="shops" ${state.sort === 'shops' ? 'selected' : ''}>По числу шопов</option>
+      <option value="likes" ${state.sort === 'likes' ? 'selected' : ''}>Лайки</option>
+    </select><span class="found">Найдено ${nf(rows.length)} товаров</span></div>
+    ${rows.length ? '<div class="grid">'+rows.map(productCard).join('')+'</div>' : '<div class="empty">Товаров пока нет.</div>'}`;
+}
+
+function renderToday(){
+  const s = (TODAY && TODAY.stats) || {};
+  const niches = (TODAY && TODAY.niches) || [];
+  const leaders = (TODAY && TODAY.leaders) || [];
+  const daysArr = (TODAY && TODAY.days) || [];
+  const max = Math.max(1, ...daysArr.map(d => d.posts));
+  const nicheRows = niches.slice(0, 8).map(n => `<div class="niche"><span>◈ ${esc(n.category)}</span><span><b>${nf(n.posts)}</b> шопов · ${nf(n.views)} просм</span></div>`).join('') || '<div class="muted">нет данных</div>';
+  const leadRows = leaders.slice(0, 8).map((x, i) => {
+    const p = x.post || {};
+    const img = x.image || p.photo || '';
+    const ozon = `https://ozon.ru/product/${esc(x.sku)}`;
+    return `<div class="lead-card">
+      <a class="lead-pic" href="${esc(p.url || ozon)}" target="_blank" rel="noopener">${img ? `<img src="${esc(img)}" alt="">` : '<span>фото</span>'}</a>
+      <div class="lead-body">
+        <div class="tags"><span class="tag">${i + 1} место</span>${(x.growth || 0) > 0 ? `<span class="tag hot">↗ +${nf(Math.round(x.growth))} просм/час</span>` : ''}</div>
+        <b class="lead-title"><a href="${ozon}" target="_blank" rel="noopener">${esc(x.title || ('Товар ' + x.sku))}</a></b>
+        <div class="kpis"><span>просмотры<b>${nf(x.views)}</b></span><span>шопов<b>${nf(x.shops)}</b></span><span>лайки<b>${nf(x.likes)}</b></span></div>
+        ${x.post ? `<div class="lead-post">${authorLink({owner: null, author: p.author})}<a class="mini" href="${esc(p.url)}" target="_blank" rel="noopener">Открыть пост</a><a class="mini" href="${ozon}" target="_blank" rel="noopener">Товар</a></div>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<div class="muted">нет данных</div>';
+  return `
+    <div class="stat-cards">
+      <div class="stat-card"><div class="lab">Новых шопсов за 24 часа</div><div class="val">${nf(s.new24)}</div><div class="sub">в базе ${nf(s.posts)}</div></div>
+      <div class="stat-card"><div class="lab">Взлетающих шопсов</div><div class="val">${nf(s.rising)}</div><div class="sub">с положительным приростом</div></div>
+      <div class="stat-card"><div class="lab">Каналов с шопсами</div><div class="val">${nf(s.communities)}</div><div class="sub">товаров ${nf(s.products)}</div></div>
+      <div class="stat-card"><div class="lab">Просмотров в час · рекорд</div><div class="val">${nf(Math.round(s.max_growth || 0))}</div><div class="sub">всего просмотров ${nf(s.views_total)}</div></div>
+    </div>
+    <div class="two-col">
+      <div class="panel"><h3>Ниши дня</h3>${nicheRows}</div>
+      <div class="panel"><h3>Динамика 30 дней</h3><div class="bars">${daysArr.map(d => `<div class="bar" style="height:${Math.round(d.posts/max*100)}%" title="${d.day}: ${d.posts}"></div>`).join('')}</div><div class="muted" style="font-size:11px;margin-top:8px">Всего: ${nf(s.posts)}</div></div>
+    </div>
+    <div class="panel" style="margin-top:14px"><h3>Лидеры дня</h3><div class="leads">${leadRows}</div></div>`;
+}
+
+function renderFilters(){
+  if (!['shops','products'].includes(state.tab)) { $('filters').style.display='none'; return; }
+  $('filters').style.display='';
+  const nicheList = ["Бытовая техника","Гардероб","Детские товары","Дом и дача","Другое","Канцелярские товары","Красота и здоровье","Продукты питания","Ремонт и строительство","Спорт и отдых","Товары для геймеров","Товары для животных","Транспорт","Хобби и развлечения","Электроника"];
+  const nicheBtns = nicheList.map(n => `<button class="f-chip ${state.cat===n?'on':''}" data-niche="${esc(n)}">${esc(n)}</button>`).join('');
+  const kindBtns = state.tab === 'shops' ? `
+      <button class="f-btn ${state.type==='all'?'on':''}" data-type="all">Все</button>
+      <button class="f-btn ${state.type==='post'?'on':''}" data-type="post">Шопс пост</button>
+      <button class="f-btn" disabled title="Клипы скоро">Шопс клип</button>
+      <button class="f-btn" disabled title="Скоро">Ozon Блогер пост</button>
+      <button class="f-btn" disabled title="Скоро">Ozon Блогер клип</button>` : '';
+  const reactionChips = [['all','Любая'],['weak','Слабая'],['mid','Средняя'],['high','Высокая'],['fire','Огонь']]
+    .map(([v,l]) => `<button class="f-chip ${state.reaction===v?'on':''}" data-reaction="${v}">${l}</button>`).join('');
+  const priceChips = [['all','Любая'],['500','До 500 ₽'],['1000','До 1 000 ₽'],['2000','До 2 000 ₽']]
+    .map(([v,l]) => `<button class="f-chip ${state.price===v?'on':''}" data-price="${v}">${l}</button>`).join('');
+  const stockChips = [['all','Любой'],['yes','Есть'],['low','Мало'],['no','Нет']]
+    .map(([v,l]) => `<button class="f-chip ${state.stock===v?'on':''}" data-stock="${v}">${l}</button>`).join('');
+  const viewsSelect = `<select id="views" class="f-search">
+      <option value="all" ${state.views==='all'?'selected':''}>Любые</option>
+      <option value="1000" ${state.views==='1000'?'selected':''}>От 1 000</option>
+      <option value="10000" ${state.views==='10000'?'selected':''}>От 10 000</option>
+      <option value="100000" ${state.views==='100000'?'selected':''}>От 100 000</option>
+    </select>`;
+  const more = state.tab === 'shops' ? `<details class="f-more"><summary>Ещё фильтры</summary>
+      <div class="f-title">Реакция аудитории</div>
+      <div class="f-chips">${reactionChips}</div>
+      <div class="f-title">Просмотры</div>
+      ${viewsSelect}
+      <div class="f-title">Цена</div>
+      <div class="f-chips">${priceChips}</div>
+      <div class="f-title">Остаток</div>
+      <div class="f-chips">${stockChips}</div>
+    </details>` : `<details class="f-more" open><summary>Ещё фильтры</summary>
+      <div class="f-title">Цена</div>
+      <div class="f-chips">${priceChips}</div>
+      <div class="f-title">Остаток</div>
+      <div class="f-chips">${stockChips}</div>
+    </details>`;
+  $('filters').innerHTML = `<h4>Фильтры</h4>
+    ${kindBtns}
+    <div class="f-title">Размер канала · подписчиков</div>
+    <div class="f-chips">
+      ${[['all','Любой'],['lt200','До 200'],['lt500','До 500'],['lt1000','До 1 тыс.'],['1000-10000','1–10 тыс.'],['10000-100000','10–100 тыс.'],['gt100000','От 100 тыс.']].map(([v,l])=>`<button class="f-chip ${state.size===v?'on':''}" data-size="${v}">${l}</button>`).join('')}
+    </div>
+    <div class="f-title">Категория · ниша</div>
+    <div class="f-chips">
+      <button class="f-chip ${state.cat==='all'?'on':''}" data-niche="all">Любая</button>
+      ${nicheBtns}
+    </div>
+    ${more}
+    <div class="f-title">Показаны ниши за месяц.</div>
+    <button class="btn" id="apply-filters" style="width:100%">Применить фильтры</button>`;
+
+  $('filters').querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => { state.type = b.dataset.type; render(); }));
+  $('filters').querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => { state.size = b.dataset.size; render(); }));
+  $('filters').querySelectorAll('[data-niche]').forEach(b => b.addEventListener('click', () => { state.cat = b.dataset.niche; render(); }));
+  $('filters').querySelectorAll('[data-price]').forEach(b => b.addEventListener('click', () => { state.price = b.dataset.price; render(); }));
+  $('filters').querySelectorAll('[data-stock]').forEach(b => b.addEventListener('click', () => { state.stock = b.dataset.stock; render(); }));
+  $('filters').querySelectorAll('[data-reaction]').forEach(b => b.addEventListener('click', () => { state.reaction = b.dataset.reaction; render(); }));
+  const vw = $('views'); if (vw) vw.addEventListener('change', e => { state.views = e.target.value; render(); });
+  const ap = $('apply-filters'); if (ap) ap.addEventListener('click', () => render());
+}
+
+function render(){
+  setActive();
+  renderSide();
+  renderFilters();
+  const extra = state.tab === 'shops' || state.tab === 'products';
+  const searchWrap = document.querySelector('.wrap');
+  if (state.tab === 'today') $('content').innerHTML = renderToday();
+  else if (state.tab === 'shops') $('content').innerHTML = renderShops();
+  else if (state.tab === 'products') $('content').innerHTML = renderProducts();
+  else if (state.tab === 'mine') $('content').innerHTML = '<div class="empty">Раздел готов. Свои шопсы пока не собираем.</div>';
+  else if (state.tab === 'remix') $('content').innerHTML = renderRemix();
+  else if (state.tab === 'settings'){
+    const mine = getMyNiches();
+    $('content').innerHTML = `<div class="panel"><h3>Мои ниши</h3>
+      <div class="muted" style="font-size:12px;margin-bottom:10px">Отметьте ниши, которые вам интересны. Тогда тумблер «Мои ниши» будет показывать только их.</div>
+      <div class="f-chips">${["Бытовая техника", "Гардероб", "Детские товары", "Дом и дача", "Другое", "Канцелярские товары", "Красота и здоровье", "Продукты питания", "Ремонт и строительство", "Спорт и отдых", "Товары для геймеров", "Товары для животных", "Транспорт", "Хобби и развлечения", "Электроника"].map(n => `<label class="toggle" style="cursor:pointer"><input type="checkbox" data-my="${esc(n)}" ${mine.includes(n)?'checked':''}> ${esc(n)}</label>`).join('')}</div>
+      <button class="btn" id="save-my" style="margin-top:12px">Сохранить</button></div>`;
+    document.getElementById('save-my').addEventListener('click', () => {
+      const a = [...document.querySelectorAll('[data-my]')].filter(e => e.checked).map(e => e.dataset.my);
+      setMyNiches(a); alert('Сохранено ниш: ' + a.length);
+    });
+  }
+  else if (state.tab === 'fav') {
+    const f = getFav();
+    const list = POSTS.filter(p => f.includes(p.id));
+    $('content').innerHTML = postGrid(list);
+  }
+  if (state.tab === 'shops'){
+    const q = $('q');
+    if (q) q.addEventListener('input', debounce(e => { state.q = e.target.value.trim(); render(); if ($('q')) $('q').focus(); }, 400));
+    const s = $('sort'); if (s) s.addEventListener('change', e => { state.sort = e.target.value; render(); });
+    const od = $('order'); if (od) od.addEventListener('change', e => { state.order = e.target.value; render(); });
+    const vw = $('views'); if (vw) vw.addEventListener('change', e => { state.views = e.target.value; render(); });
+    ['onlyActive','rise','hot','small','useMy'].forEach(id => {
+      const el = $(id);
+      if (el) el.addEventListener('change', e => { state[id] = e.target.checked; render(); });
+    });
+    const r = $('reset'); if (r) r.addEventListener('click', () => { state.q=''; state.day=0; state.cat='all'; state.price='all'; state.stock='all'; state.size='all'; state.type='all'; state.views='all'; render(); });
+    const go = $('go'); if (go) go.addEventListener('click', () => render());
+    document.querySelectorAll('.chip[data-preset]').forEach(b => b.addEventListener('click', () => { state.preset = b.dataset.preset; render(); }));
+    document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { state.day = b.dataset.day === '0' ? 0 : Number(b.dataset.day); render(); }));
+  }
+  if (state.tab === 'products'){
+    const q = $('q');
+    if (q) q.addEventListener('input', debounce(e => { state.q = e.target.value.trim(); render(); if ($('q')) $('q').focus(); }, 400));
+    const s = $('sort'); if (s) s.addEventListener('change', e => { state.sort = e.target.value; render(); });
+    const r = $('reset'); if (r) r.addEventListener('click', () => { state.q=''; state.cat='all'; state.price='all'; state.stock='all'; render(); });
+    document.querySelectorAll('.chip[data-type]').forEach(b => b.addEventListener('click', () => { state.type = b.dataset.type; render(); }));
+  }
+}
+
+
+async function openProduct(sku){
+  const d = {items: POSTS.filter(x => String(x.sku) === String(sku))};
+  const items = d.items || [];
+  const first = items[0] || {};
+  const title = first.title || ('Товар ' + sku);
+  document.getElementById('pmodal-body').innerHTML = `
+    <div class="modal-head">
+      ${first.image ? `<img src="${esc(first.image)}" alt="">` : '<div style="width:90px;height:110px;background:var(--panel2);border-radius:12px"></div>'}
+      <div style="flex:1">
+        <h2>${esc(title)}</h2>
+        <div class="muted" style="font-size:12px">Артикул ${esc(sku)}</div>
+        <div style="margin-top:8px" class="tags">
+          <span class="tag">${items.length} шопов</span>
+          ${first.price != null ? `<span class="tag">${nf(first.price)} ₽</span>` : ''}
+          ${first.stock != null ? `<span class="tag">остаток ${nf(first.stock)}</span>` : ''}
+          ${first.category ? `<span class="tag">${esc(first.category)}</span>` : ''}
+        </div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('pmodal').classList.remove('on')">✕</button>
+    </div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">Все посты с этим товаром за последние 30 дней</div>
+    ${postGrid(items)}`;
+  document.getElementById('pmodal').classList.add('on');
+}
+
+
+async function openRemix(pid){
+  const d = await (await fetch('remix-' + encodeURIComponent(pid) + '.json')).json();
+  if (!d || d.error) { alert('Пост не найден'); return; }
+  const p = d.post || {}, a = d.analysis || {};
+  const slides = d.slides || [];
+  const rawText = (p.text || '').slice(0, 400);
+  const descPrompt = `Напиши текст поста для ВКонтакте по мотивам этого поста.
+Товар: ${p.title || ('артикул ' + p.sku)}${p.price ? ' за ' + p.price + ' ₽' : ''}.
+Что взять: структуру, которая зацепила (${(a.hits || []).join(', ') || 'подача'}), и смысл.
+Что поменять: свою историю, свою подачу, другой финал. Не копируй фразы дословно.
+Первая строка — цепляющий заход, без воды. Разговорный живой язык, от первого лица, как будто это личный опыт.
+Без штампов ИИ и без канцелярита. В конце — призыв посмотреть товар и 5-8 хештегов.
+Исходный текст для ориентира (не копировать): ${rawText}`;
+  const prompt = `Сделай ${Math.max(3, Math.min(6, slides.length || 4))} слайда для поста ВКонтакте в этом же стиле и с той же подачей.
+Товар: ${p.title || ('артикул ' + p.sku)}${p.price ? ' за ' + p.price + ' ₽' : ''}.
+Тема поста: ${(p.text || '').slice(0, 200)}
+Что зацепило: ${(a.hits || []).join(', ') || 'подача и товар'}.
+Замени: девушку/модель на другую, фон на другой, ракурс слегка другой.
+Сохрани: тот же товар, тот же смысл, тот же формат карусели.
+Текст на картинках не рисуй — текст наложу отдельно. Формат 4:5, 1080x1350. Все слайды в одном стиле.`;
+  document.getElementById('pmodal-body').innerHTML = `
+    <div class="modal-head">
+      <div style="flex:1">
+        <h2>${esc((p.text || '').slice(0, 80))}</h2>
+        <div class="muted" style="font-size:12px">${esc(p.author || '')} · ${nf(p.views)} просм · ${nf(p.likes)} лайков · ${nf(p.comments)} комментов${a.engagement ? ' · вовлечённость ' + a.engagement + '%' : ''}</div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('pmodal').classList.remove('on')">✕</button>
+    </div>
+    ${slides.length ? `<div class="remix-slides">${slides.map(s => `<img src="${esc(s)}" onclick="window.open('${esc(s)}','_blank')">`).join('')}</div>` : ''}
+    <div class="panel" style="margin-top:10px">
+      <h3 style="font-size:14px">Почему зашло</h3>
+      <div class="tags">${(a.hits || []).map(x => `<span class="tag hot">${esc({hook_price:'цена',hook_pain:'боль',hook_result:'результат',hook_story:'личная история',hook_gift:'подарки',hook_season:'сезон'}[x] || x)}</span>`).join('') || '<span class="tag">подача</span>'}</div>
+      <div class="muted" style="font-size:12.5px;margin-top:6px">${esc(a.verdict || '')}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Формат: ${esc(a.format || '')}${p.stock != null ? ' · остаток ' + nf(p.stock) : ''}</div>
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <h3 style="font-size:14px">Промт для ChatGPT</h3>
+      <textarea class="remix-prompt" id="remix-prompt">${esc(prompt)}</textarea>
+      <div class="card-actions" style="margin-top:8px">
+        <button class="btn" id="remix-copy">Копировать промт</button>
+        <a class="btn ghost" href="${esc(p.url || '#')}" target="_blank">Открыть пост</a>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <h3 style="font-size:14px">Промт для описания поста</h3>
+      <textarea class="remix-prompt" id="remix-desc">${esc(descPrompt)}</textarea>
+      <div class="card-actions" style="margin-top:8px">
+        <button class="btn" id="remix-copy-desc">Копировать описание</button>
+      </div>
+    </div>`;
+  document.getElementById('pmodal').classList.add('on');
+  document.getElementById('remix-copy').addEventListener('click', () => {
+    const t = document.getElementById('remix-prompt');
+    t.select(); navigator.clipboard.writeText(t.value).catch(() => {});
+  });
+  const dc = document.getElementById('remix-copy-desc');
+  if (dc) dc.addEventListener('click', () => {
+    const t = document.getElementById('remix-desc');
+    t.select(); navigator.clipboard.writeText(t.value).catch(() => {});
+  });
+}
+
+function renderRemix(){
+  const list = POSTS.slice().sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 24);
+  if (!list.length) return '<div class="empty">Пока нет постов для разбора.</div>';
+  return '<div class="grid">' + list.map(x => `<div class="remix-card" data-remix="${esc(x.id)}">
+    ${(x.photo || x.image) ? `<img src="${esc(x.photo || x.image)}" alt="">` : '<img src="" alt="">'}
+    <div class="rb">
+      <div class="tags">${authorLink(x)}<span class="tag">${nf(x.views)} просм</span></div>
+      <h3>${esc((x.text || '').slice(0, 120))}</h3>
+      <div class="muted" style="font-size:11.5px">${nf(x.likes)} лайков · ${nf(x.comments)} комментов</div>
+      <div class="card-actions"><span class="mini">✦ Разобрать</span></div>
+    </div>
+  </div>`).join('') + '</div>';
+}
+
+function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+
+$('nav').addEventListener('click', e => {
+  const a = e.target.closest('a[data-tab]'); if (!a) return;
+  e.preventDefault();
+  state.tab = a.dataset.tab;
+  location.hash = '#' + state.tab;
+  render();
+  window.scrollTo({top:0});
+});
+document.body.addEventListener('click', e => {
+  const b = e.target.closest('[data-fav]');
+  if (!b) return;
+  const id = b.dataset.fav;
+  let f = getFav();
+  if (f.includes(id)) { f = f.filter(x => x !== id); b.textContent = id.startsWith('p:') ? '☆' : '☆'; b.classList.remove('on'); }
+  else { f.push(id); b.textContent = '★'; b.classList.add('on'); }
+  setFav(f);
+});
+window.addEventListener('hashchange', () => {
+  const h = location.hash.replace('#','');
+  if (['today','shops','products','mine','fav','remix','settings'].includes(h) && h !== state.tab){ state.tab = h; render(); }
+});
+
+document.body.addEventListener('click', e => {
+  const prod = e.target.closest('.product');
+  if (prod && !e.target.closest('a') && !e.target.closest('.fav')) openProduct(prod.dataset.sku);
+  if (e.target === document.getElementById('pmodal')) document.getElementById('pmodal').classList.remove('on');
+});
+
+
+document.body.addEventListener('click', e => {
+  const r = e.target.closest('.remix-card');
+  if (r) openRemix(r.dataset.remix);
+});
+
+boot();
+</script>
+</body>
+</html>
