@@ -328,7 +328,7 @@ function postCard(x){
       <div class="author">${x.members?nf(x.members)+' подписчиков':''}</div>
       <div class="kpis"><span>просмотры<b>${nf(x.views)}</b></span><span>лайки<b>${nf(x.likes)}</b></span><span>комменты<b>${nf(x.comments)}</b></span><span>репосты<b>${nf(x.reposts)}</b></span></div>
       <div class="tags">${x.sku?`<a class="tag" href="#product" data-open-sku="${esc(x.sku)}">арт. ${esc(x.sku)}</a>`:''}${x.price!=null?`<span class="tag">${nf(x.price)} ₽</span>`:''}${stockTag(x.stock)}</div>
-      <div class="card-actions"><a class="mini" href="${esc(x.url)}" target="_blank">Открыть пост</a>${x.sku?`<button class="mini" data-open-sku="${esc(x.sku)}">Товар</button>`:''}<button class="mini star ${fav?'on':''}" data-fav="${esc(x.id)}">${fav?'★':'☆'}</button></div>
+      <div class="card-actions"><a class="mini" href="${esc(x.url)}" target="_blank">Открыть пост</a>${x.sku?`<button class="mini" data-open-sku="${esc(x.sku)}">Товар</button>`:''}<button class="mini star ${fav?'on':''}" data-fav="${esc(x.id)}" title="В избранное">${fav?'♥':'♡'}</button><button class="mini" data-remix="${esc(x.id)}" title="Ремикс">✦</button></div>
     </div>
   </div>`;
 }
@@ -341,13 +341,13 @@ function productCard(x){
   const fav = getFav().includes('p:'+x.sku);
   const potCls = x.potential >= 70 ? 'hot' : '';
   return `<div class="product" data-sku="${esc(x.sku)}">
-    <div class="pic">${x.image?`<img src="${esc(x.image)}" alt="">`:'фото товара'}</div><span class="fav" data-fav="p:${esc(x.sku)}">${fav?'★':'☆'}</span>
+    <div class="pic">${x.image?`<img src="${esc(x.image)}" alt="">`:'фото товара'}</div><span class="fav" data-fav="p:${esc(x.sku)}">${fav?'♥':'♡'}</span>
     <div class="pbody">
       <b>${esc(x.title || ('Товар ' + x.sku))}</b>
       <div class="pmeta"><span>${x.shops} шопов</span><span class="${potCls ? 'tag hot' : 'tag'}">Потенциал ${x.potential != null ? x.potential + '%' : '—'}</span></div>
       ${(x.growth || 0) > 0 ? `<div class="pmeta"><span class="tag hot">↗ +${nf(Math.round(x.growth))} просм/час</span></div>` : ''}
       <div class="pnums"><span>${x.price!=null?`<b>${nf(x.price)} ₽</b>цена`:'<b>—</b>цена'}</span><span>${x.stock!=null?`<b>${nf(x.stock)}</b>остаток`:'<b>—</b>остаток'}</span><span><b>${nf(x.views)}</b>просмотры</span></div>
-      <div class="card-actions"><button class="mini" data-open-sku="${esc(x.sku)}">Подробнее</button></div>
+      <div class="card-actions"><button class="mini" data-open-sku="${esc(x.sku)}">Подробнее</button><button class="mini" data-remix-product="${esc(x.sku)}" title="Ремикс">✦</button></div>
     </div>
   </div>`;
 }
@@ -630,6 +630,8 @@ function renderProductPage(){
         </div>
         <div class="card-actions">
           <a class="btn" href="${ozon}" target="_blank" rel="noopener">Открыть на Ozon</a>
+          <button class="btn ghost" data-fav="p:${esc(sku)}">${getFav().includes('p:' + sku) ? '♥ В избранном' : '♡ В избранное'}</button>
+          <button class="btn ghost" data-remix-product="${esc(sku)}">✦ Ремикс</button>
         </div>
       </div>
     </div>
@@ -665,8 +667,26 @@ async function openProduct(sku){
 
 
 async function openRemix(pid){
-  const d = await (await fetch('remix-' + encodeURIComponent(pid) + '.json')).json();
-  if (!d || d.error) { alert('Пост не найден'); return; }
+  let d = null;
+  try {
+    try { d = await (await fetch('remix-' + encodeURIComponent(pid) + '.json')).json(); } catch (e) { d = null; }
+  } catch (e) { d = null; }
+  if (!d || d.error) {
+    const post = POSTS.find(x => x.id === pid);
+    if (!post) { alert('Пост не найден'); return; }
+    const low = (post.text || '').toLowerCase();
+    const hits = [];
+    if (/руб|₽|дешев|дорог|цена|скидк|распрода/.test(low)) hits.push('hook_price');
+    if (/надоел|проблем|мучил|бесит|устал|не могла|мучает/.test(low)) hits.push('hook_pain');
+    if (/до и после|результат|эффект|помог|работает|начала/.test(low)) hits.push('hook_result');
+    if (/заказала|купила|получила|пришло|попробовала|забрала/.test(low)) hits.push('hook_story');
+    if (/подар|подарила|подарок|коллег|подруг/.test(low)) hits.push('hook_gift');
+    if (/новогод|зим|праздник|ёлк|елк/.test(low)) hits.push('hook_season');
+    d = { post, slides: post.photo ? [post.photo] : (post.image ? [post.image] : []),
+          analysis: { hits, views: post.views, likes: post.likes, comments: post.comments,
+            engagement: post.views ? Math.round((post.likes + post.comments) / post.views * 10000) / 100 : 0,
+            format: 'фото', verdict: 'анализ по тексту поста' } };
+  }
   const p = d.post || {}, a = d.analysis || {};
   const slides = d.slides || [];
   const rawText = (p.text || '').slice(0, 400);
@@ -755,8 +775,8 @@ document.body.addEventListener('click', e => {
   if (!b) return;
   const id = b.dataset.fav;
   let f = getFav();
-  if (f.includes(id)) { f = f.filter(x => x !== id); b.textContent = id.startsWith('p:') ? '☆' : '☆'; b.classList.remove('on'); }
-  else { f.push(id); b.textContent = '★'; b.classList.add('on'); }
+  if (f.includes(id)) { f = f.filter(x => x !== id); b.textContent = '♡'; b.classList.remove('on'); }
+  else { f.push(id); b.textContent = '♥'; b.classList.add('on'); }
   setFav(f);
 });
 window.addEventListener('hashchange', () => {
@@ -765,6 +785,16 @@ window.addEventListener('hashchange', () => {
 });
 
 document.body.addEventListener('click', e => {
+  const rmx = e.target.closest('[data-remix]');
+  if (rmx) { openRemix(rmx.dataset.remix); return; }
+  const rmxp = e.target.closest('[data-remix-product]');
+  if (rmxp) {
+    const sku = rmxp.dataset.remixProduct;
+    const list = POSTS.filter(p => String(p.sku) === String(sku)).sort((a, b) => (b.views || 0) - (a.views || 0));
+    if (list.length) openRemix(list[0].id);
+    else alert('Нет постов с этим товаром');
+    return;
+  }
   const ol = e.target.closest('[data-open-sku]');
   if (ol) { e.preventDefault(); openProductPage(ol.dataset.openSku); return; }
   const prod = e.target.closest('.product');
