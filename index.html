@@ -214,15 +214,20 @@ function imgUrl(p){
 }
 
 async function boot(){
+  const loadGz = async (url) => {
+    const r = await fetch(url);
+    const st = r.body.pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(st).text());
+  };
   const loadPosts = async () => {
     const m = await (await fetch('posts.json')).json();
     let items = [];
-    for (const f of m.chunks) { const part = await (await fetch(f)).json(); items = items.concat(part); }
+    for (const f of m.chunks) { items = items.concat(await loadGz(f)); }
     return { items };
   };
   const [a, b, t] = await Promise.all([
     loadPosts().catch(() => ({items:[]})),
-    fetch('products.json').then(r => r.json()).catch(() => ({items:[]})),
+    loadGz('products.json.gz').catch(() => ({items:[]})),
     fetch('today.json').then(r => r.json()).catch(() => null),
   ]);
   POSTS = a.items || []; PRODUCTS = b.items || []; TODAY = t;
