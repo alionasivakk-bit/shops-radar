@@ -191,7 +191,7 @@ a.tag:hover{border-color:var(--accent);color:var(--accent2)}
 <div class="modal-bg" id="pmodal"><div class="modal" id="pmodal-body"></div></div>
 
 <script>
-const state = {tab:'today', q:'', sort:'views', order:'desc', day:0, onlyActive:true, cat:'all', type:'all', price:'all', stock:'all', size:'all', views:'all', reaction:'all', rise:false, hot:false, small:false, preset:'all', pot:'all', useMy:false, favTab:false};
+const state = {tab:'today', q:'', sort:'views', order:'desc', day:0, onlyActive:true, cat:'all', type:'all', price:'all', stock:'all', size:'all', views:'all', reaction:'all', rise:false, hot:false, small:false, preset:'all', pot:'all', useMy:false, limit:60, favTab:false};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = n => (n === null || n === undefined || n === '') ? '—' : Number(n).toLocaleString('ru-RU');
@@ -404,7 +404,8 @@ function renderShops(){
       <span class="found">Найдено ${nf(items.length)}</span>
     </div>
     <div class="hint">Посты ранжируются по приросту просмотров.</div>
-    ${postGrid(items)}`;
+    ${postGrid(items.slice(0, state.limit))}
+    ${items.length > state.limit ? `<div style="text-align:center;margin-top:14px"><button class="btn" id="more">Показать ещё (${nf(items.length - state.limit)})</button></div>` : ''}`;
 }
 
 function renderProducts(){
@@ -433,7 +434,8 @@ function renderProducts(){
       <option value="shops" ${state.sort === 'shops' ? 'selected' : ''}>По числу шопов</option>
       <option value="likes" ${state.sort === 'likes' ? 'selected' : ''}>Лайки</option>
     </select><span class="found">Найдено ${nf(rows.length)} товаров</span></div>
-    ${rows.length ? '<div class="grid">'+rows.map(productCard).join('')+'</div>' : '<div class="empty">Товаров пока нет.</div>'}`;
+    ${rows.length ? '<div class="grid">'+rows.slice(0, state.limit).map(productCard).join('')+'</div>' : '<div class="empty">Товаров пока нет.</div>'}
+    ${rows.length > state.limit ? `<div style="text-align:center;margin-top:14px"><button class="btn" id="more">Показать ещё (${nf(rows.length - state.limit)})</button></div>` : ''}`;
 }
 
 function renderToday(){
@@ -535,6 +537,7 @@ function renderFilters(){
 }
 
 function render(){
+  setTimeout(() => { const m = $('more'); if (m) m.onclick = () => { state.limit += 60; render(); }; }, 0);
   setActive();
   renderSide();
   renderFilters();
