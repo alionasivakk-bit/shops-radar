@@ -191,7 +191,7 @@ a.tag:hover{border-color:var(--accent);color:var(--accent2)}
 <div class="modal-bg" id="pmodal"><div class="modal" id="pmodal-body"></div></div>
 
 <script>
-const state = {tab:'today', q:'', sort:'views', order:'desc', day:0, onlyActive:true, cat:'all', type:'all', price:'all', stock:'all', size:'all', views:'all', reaction:'all', rise:false, hot:false, small:false, preset:'all', pot:'all', useMy:false, limit:60, favTab:false};
+const state = {tab:'today', q:'', sort:'views', order:'desc', day:0, onlyActive:true, cat:'all', type:'all', price:'all', stock:'all', size:'all', views:'all', reaction:'all', rise:false, hot:false, small:false, preset:'all', pot:'all', useMy:false, limit:60, favTab:false, productSku:''};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = n => (n === null || n === undefined || n === '') ? '—' : Number(n).toLocaleString('ru-RU');
@@ -232,20 +232,21 @@ async function boot(){
   ]);
   POSTS = a.items || []; PRODUCTS = b.items || []; TODAY = t;
   const h = location.hash.replace('#','');
-  if (['today','shops','products','mine','fav','remix','settings'].includes(h)) state.tab = h;
+  if (['today','shops','products','product','mine','fav','remix','settings'].includes(h)) state.tab = h;
   setActive();
   render();
 }
 function setActive(){
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === state.tab));
-  $('pill').textContent = {today:'Сегодня', shops:'Шопсы', products:'Товары', mine:'Мои страницы', fav:'Избранные', remix:'Ремикс', settings:'Настройки', profile:'Профиль'}[state.tab] || 'Сегодня';
+  $('pill').textContent = {today:'Сегодня', shops:'Шопсы', products:'Товары', mine:'Мои страницы', fav:'Избранные', remix:'Ремикс', settings:'Настройки', product:'Товар', profile:'Профиль'}[state.tab] || 'Сегодня';
   $('lead').textContent = {
     today:'Что публикуют, какие ниши активны и какие товары набирают просмотры.',
     shops:'Находите публикации по товару, тексту, автору и показателям роста.',
     products:'Все шопсы одного товара, его показатели и страницы блогеров — в одной карточке.',
     mine:'Ваши шопсы и страницы — раздел готов под будущий сбор.',
     fav:'Посты и товары, которые вы отметили.',
-    remix:'Залетевшие шопсы: разбор, почему зашло, и промт для своей версии.'
+    remix:'Залетевшие шопсы: разбор, почему зашло, и промт для своей версии.',
+    product:'Все посты с этим товаром, просмотры, потенциал и ссылки.'
   }[state.tab] || '';
 }
 function renderSide(){
@@ -326,8 +327,8 @@ function postCard(x){
       <h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc((x.text||'').slice(0,200))}</a></h3>
       <div class="author">${x.members?nf(x.members)+' подписчиков':''}</div>
       <div class="kpis"><span>просмотры<b>${nf(x.views)}</b></span><span>лайки<b>${nf(x.likes)}</b></span><span>комменты<b>${nf(x.comments)}</b></span><span>репосты<b>${nf(x.reposts)}</b></span></div>
-      <div class="tags">${x.sku?`<a class="tag" href="https://ozon.ru/product/${esc(x.sku)}" target="_blank" rel="noopener">арт. ${esc(x.sku)}</a>`:''}${x.price!=null?`<span class="tag">${nf(x.price)} ₽</span>`:''}${stockTag(x.stock)}</div>
-      <div class="card-actions"><a class="mini" href="${esc(x.url)}" target="_blank">Открыть пост</a>${x.sku?`<a class="mini" href="https://ozon.ru/product/${esc(x.sku)}" target="_blank">Товар</a>`:''}<button class="mini star ${fav?'on':''}" data-fav="${esc(x.id)}">${fav?'★':'☆'}</button></div>
+      <div class="tags">${x.sku?`<a class="tag" href="#product" data-open-sku="${esc(x.sku)}">арт. ${esc(x.sku)}</a>`:''}${x.price!=null?`<span class="tag">${nf(x.price)} ₽</span>`:''}${stockTag(x.stock)}</div>
+      <div class="card-actions"><a class="mini" href="${esc(x.url)}" target="_blank">Открыть пост</a>${x.sku?`<button class="mini" data-open-sku="${esc(x.sku)}">Товар</button>`:''}<button class="mini star ${fav?'on':''}" data-fav="${esc(x.id)}">${fav?'★':'☆'}</button></div>
     </div>
   </div>`;
 }
@@ -340,13 +341,13 @@ function productCard(x){
   const fav = getFav().includes('p:'+x.sku);
   const potCls = x.potential >= 70 ? 'hot' : '';
   return `<div class="product" data-sku="${esc(x.sku)}">
-    <a class="pic" target="_blank" rel="noopener" href="${x.market==='wb'?`https://www.wildberries.ru/catalog/${esc(x.sku)}/detail.aspx`:`https://ozon.ru/product/${esc(x.sku)}`}">${x.image?`<img src="${esc(x.image)}" alt="">`:'фото товара'}</a><span class="fav" data-fav="p:${esc(x.sku)}">${fav?'★':'☆'}</span>
+    <div class="pic">${x.image?`<img src="${esc(x.image)}" alt="">`:'фото товара'}</div><span class="fav" data-fav="p:${esc(x.sku)}">${fav?'★':'☆'}</span>
     <div class="pbody">
-      <b><a target="_blank" rel="noopener" href="${x.market==='wb'?`https://www.wildberries.ru/catalog/${esc(x.sku)}/detail.aspx`:`https://ozon.ru/product/${esc(x.sku)}`}">${esc(x.title || ('Товар ' + x.sku))}</a></b>
+      <b>${esc(x.title || ('Товар ' + x.sku))}</b>
       <div class="pmeta"><span>${x.shops} шопов</span><span class="${potCls ? 'tag hot' : 'tag'}">Потенциал ${x.potential != null ? x.potential + '%' : '—'}</span></div>
       ${(x.growth || 0) > 0 ? `<div class="pmeta"><span class="tag hot">↗ +${nf(Math.round(x.growth))} просм/час</span></div>` : ''}
       <div class="pnums"><span>${x.price!=null?`<b>${nf(x.price)} ₽</b>цена`:'<b>—</b>цена'}</span><span>${x.stock!=null?`<b>${nf(x.stock)}</b>остаток`:'<b>—</b>остаток'}</span><span><b>${nf(x.views)}</b>просмотры</span></div>
-      <div class="card-actions">${x.market==='wb'?`<a class="mini" target="_blank" href="https://www.wildberries.ru/catalog/${esc(x.sku)}/detail.aspx">Открыть товар</a>`:`<a class="mini" target="_blank" href="https://ozon.ru/product/${esc(x.sku)}">Открыть товар</a>`}</div>
+      <div class="card-actions"><button class="mini" data-open-sku="${esc(x.sku)}">Подробнее</button></div>
     </div>
   </div>`;
 }
@@ -537,13 +538,15 @@ function renderFilters(){
 }
 
 function render(){
+  setTimeout(() => { const bp = $('back-products'); if (bp) bp.onclick = () => { state.tab = 'products'; state.productSku=''; location.hash = '#products'; render(); }; }, 0);
   setTimeout(() => { const m = $('more'); if (m) m.onclick = () => { state.limit += 60; render(); }; }, 0);
   setActive();
   renderSide();
   renderFilters();
   const extra = state.tab === 'shops' || state.tab === 'products';
   const searchWrap = document.querySelector('.wrap');
-  if (state.tab === 'today') $('content').innerHTML = renderToday();
+  if (state.tab === 'product') $('content').innerHTML = renderProductPage();
+  else if (state.tab === 'today') $('content').innerHTML = renderToday();
   else if (state.tab === 'shops') $('content').innerHTML = renderShops();
   else if (state.tab === 'products') $('content').innerHTML = renderProducts();
   else if (state.tab === 'mine') $('content').innerHTML = '<div class="empty">Раздел готов. Свои шопсы пока не собираем.</div>';
@@ -588,6 +591,52 @@ function render(){
   }
 }
 
+
+async function openProductPage(sku){
+  state.productSku = sku;
+  state.tab = 'product';
+  location.hash = '#product';
+  render();
+  window.scrollTo({top:0});
+}
+
+function renderProductPage(){
+  const sku = state.productSku;
+  const x = PRODUCTS.find(r => String(r.sku) === String(sku)) || {sku: sku};
+  const posts = POSTS.filter(p => String(p.sku) === String(sku));
+  const title = x.title || ('Товар ' + sku);
+  const img = x.image || '';
+  const ozon = 'https://ozon.ru/product/' + sku;
+  const views = posts.reduce((s, p) => s + (p.views || 0), 0);
+  const growth = posts.reduce((s, p) => s + (p.growth || 0), 0);
+  return `
+    <div class="search-row"><button class="btn ghost" id="back-products">← К товарам</button></div>
+    <div class="panel" style="display:flex;gap:16px;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap">
+      <a href="${ozon}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="" style="width:170px;height:210px;object-fit:cover;border-radius:14px;background:var(--panel2)"></a>
+      <div style="flex:1;min-width:220px">
+        <h2 style="margin:0 0 8px;font-size:18px">${esc(title)}</h2>
+        <div class="tags">
+          <span class="tag">арт. ${esc(sku)}</span>
+          ${x.price != null ? `<span class="tag">${nf(x.price)} ₽</span>` : ''}
+          ${x.stock != null ? stockTag(x.stock) : ''}
+          ${x.category ? `<span class="tag">${esc(x.category)}</span>` : ''}
+          ${x.niche ? `<span class="tag">${esc(x.niche)}</span>` : ''}
+        </div>
+        <div class="kpis" style="margin-top:10px">
+          <span>потенциал<b>${x.potential != null ? x.potential + '%' : '—'}</b></span>
+          <span>просмотры<b>${nf(views)}</b></span>
+          <span>шопов<b>${nf(posts.length)}</b></span>
+          ${growth > 0 ? `<span>прирост<b>+${nf(Math.round(growth))}/час</b></span>` : ''}
+        </div>
+        <div class="card-actions">
+          <a class="btn" href="${ozon}" target="_blank" rel="noopener">Открыть на Ozon</a>
+        </div>
+      </div>
+    </div>
+    <h3 style="margin:4px 0 10px;font-size:15px">Все посты с этим товаром</h3>
+    ${postGrid(posts)}
+  `;
+}
 
 async function openProduct(sku){
   const d = {items: POSTS.filter(x => String(x.sku) === String(sku))};
@@ -712,12 +761,14 @@ document.body.addEventListener('click', e => {
 });
 window.addEventListener('hashchange', () => {
   const h = location.hash.replace('#','');
-  if (['today','shops','products','mine','fav','remix','settings'].includes(h) && h !== state.tab){ state.tab = h; render(); }
+  if (['today','shops','products','product','mine','fav','remix','settings'].includes(h) && h !== state.tab){ state.tab = h; render(); }
 });
 
 document.body.addEventListener('click', e => {
+  const ol = e.target.closest('[data-open-sku]');
+  if (ol) { e.preventDefault(); openProductPage(ol.dataset.openSku); return; }
   const prod = e.target.closest('.product');
-  if (prod && !e.target.closest('a') && !e.target.closest('.fav')) openProduct(prod.dataset.sku);
+  if (prod && !e.target.closest('a') && !e.target.closest('.fav')) openProductPage(prod.dataset.sku);
   if (e.target === document.getElementById('pmodal')) document.getElementById('pmodal').classList.remove('on');
 });
 
