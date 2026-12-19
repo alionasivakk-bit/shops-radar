@@ -191,7 +191,7 @@ a.tag:hover{border-color:var(--accent);color:var(--accent2)}
 <div class="modal-bg" id="pmodal"><div class="modal" id="pmodal-body"></div></div>
 
 <script>
-const state = {tab:'today', q:'', sort:'views', order:'desc', day:0, onlyActive:true, cat:'all', type:'all', price:'all', stock:'all', size:'all', views:'all', reaction:'all', rise:false, hot:false, small:false, preset:'all', pot:'all', useMy:false, limit:60, favTab:false, productSku:''};
+const state = {tab:'today', q:'', sort:'views', order:'desc', day:0, onlyActive:true, cat:'all', type:'all', price:'all', stock:'all', size:'all', views:'all', reaction:'all', rise:false, hot:false, small:false, preset:'all', pot:'all', useMy:false, limit:60, favTab:false, productSku:'', rating:'all', reviews:'all'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf = n => (n === null || n === undefined || n === '') ? '—' : Number(n).toLocaleString('ru-RU');
@@ -346,6 +346,7 @@ function productCard(x){
       <b>${esc(x.title || ('Товар ' + x.sku))}</b>
       <div class="pmeta"><span>${x.shops} шопов</span><span class="${potCls ? 'tag hot' : 'tag'}">Потенциал ${x.potential != null ? x.potential + '%' : '—'}</span></div>
       ${(x.growth || 0) > 0 ? `<div class="pmeta"><span class="tag hot">↗ +${nf(Math.round(x.growth))} просм/час</span></div>` : ''}
+      ${x.rating != null ? `<div class="pmeta"><span class="tag">★ ${x.rating}${x.reviews != null ? ' · ' + nf(x.reviews) + ' отз.' : ''}</span></div>` : ''}
       <div class="pnums"><span>${x.price!=null?`<b>${nf(x.price)} ₽</b>цена`:'<b>—</b>цена'}</span><span>${x.stock!=null?`<b>${nf(x.stock)}</b>остаток`:'<b>—</b>остаток'}</span><span><b>${nf(x.views)}</b>просмотры</span></div>
       <div class="card-actions"><button class="mini" data-open-sku="${esc(x.sku)}">Подробнее</button><button class="mini" data-remix-product="${esc(x.sku)}" title="Ремикс">✦</button></div>
     </div>
@@ -413,7 +414,12 @@ function renderProducts(){
   let rows = PRODUCTS.slice();
   if (state.q) { const q = state.q.toLowerCase(); rows = rows.filter(r => ((r.title||'') + ' ' + (r.sku||'')).toLowerCase().includes(q)); }
   if (state.price !== 'all') rows = rows.filter(r => r.price != null && r.price <= Number(state.price));
-  if (state.stock !== 'all') rows = rows.filter(r => { const s=r.stock; if (s==null) return false; if (state.stock==='yes') return s>0; if (state.stock==='no') return s<=0; return s>0 && s<50; });
+  if (state.stock !== 'all') rows = rows.filter(r => { const s=r.stock; if (s==null) return false; if (state.stock==='big') return s>=200; if (state.stock==='yes') return s>0; if (state.stock==='no') return s<=0; return s>0 && s<50; });
+  if (state.rating !== 'all') rows = rows.filter(r => (r.rating||0) >= Number(state.rating));
+  if (state.reviews !== 'all') rows = rows.filter(r => (r.reviews||0) >= Number(state.reviews));
+  if (state.type === 'flight') rows = rows.filter(r => r.price != null && r.price <= 1000 && (r.stock||0) >= 200);
+  else if (state.type === 'new') rows = rows.filter(r => (r.growth||0) > 0 && (r.shops||0) <= 5);
+  else if (state.type === 'hot') rows = rows.filter(r => (r.growth||0) >= 100);
   if (state.cat !== 'all') rows = rows.filter(r => (r.category||'') === state.cat);
   rows.sort((a,b)=> {
     if (state.sort === 'growth') return (b.growth||0) - (a.growth||0);
@@ -427,6 +433,7 @@ function renderProducts(){
       <button class="chip ${state.type==='all'?'on':''}" data-type="all">Все товары</button>
       <button class="chip ${state.type==='new'?'on':''}" data-type="new">Сильные новинки</button>
       <button class="chip ${state.type==='hot'?'on':''}" data-type="hot">Взлетают в малых каналах</button>
+      <button class="chip ${state.type==='flight'?'on':''}" data-type="flight">Подходит для залёта</button>
     </div>
     <div class="days">${Array.from({length:30},(_,i)=>i+1).map(d=>`<button class="day" data-day="${d}"><b>${d}д</b><span>—</span></button>`).join('')}</div>
     <div class="sort-row"><select id="sort">
@@ -487,10 +494,14 @@ function renderFilters(){
       <button class="f-btn" disabled title="Скоро">Ozon Блогер клип</button>` : '';
   const reactionChips = [['all','Любая'],['weak','Слабая'],['mid','Средняя'],['high','Высокая'],['fire','Огонь']]
     .map(([v,l]) => `<button class="f-chip ${state.reaction===v?'on':''}" data-reaction="${v}">${l}</button>`).join('');
-  const priceChips = [['all','Любая'],['500','До 500 ₽'],['1000','До 1 000 ₽'],['2000','До 2 000 ₽']]
+  const priceChips = [['all','Любая'],['500','До 500 ₽'],['800','До 800 ₽'],['1000','До 1 000 ₽'],['2000','До 2 000 ₽']]
     .map(([v,l]) => `<button class="f-chip ${state.price===v?'on':''}" data-price="${v}">${l}</button>`).join('');
-  const stockChips = [['all','Любой'],['yes','Есть'],['low','Мало'],['no','Нет']]
+  const stockChips = [['all','Любой'],['big','От 200'],['yes','Есть'],['low','Мало'],['no','Нет']]
     .map(([v,l]) => `<button class="f-chip ${state.stock===v?'on':''}" data-stock="${v}">${l}</button>`).join('');
+  const ratingChips = [['all','Любой'],['45','4.5+'],['48','4.8+']]
+    .map(([v,l]) => `<button class="f-chip ${state.rating===v?'on':''}" data-rating="${v}">${l}</button>`).join('');
+  const reviewsChips = [['all','Любые'],['10','От 10'],['100','От 100'],['1000','От 1000']]
+    .map(([v,l]) => `<button class="f-chip ${state.reviews===v?'on':''}" data-reviews="${v}">${l}</button>`).join('');
   const viewsSelect = `<select id="views" class="f-search">
       <option value="all" ${state.views==='all'?'selected':''}>Любые</option>
       <option value="1000" ${state.views==='1000'?'selected':''}>От 1 000</option>
@@ -506,11 +517,19 @@ function renderFilters(){
       <div class="f-chips">${priceChips}</div>
       <div class="f-title">Остаток</div>
       <div class="f-chips">${stockChips}</div>
+      <div class="f-title">Рейтинг</div>
+      <div class="f-chips">${ratingChips}</div>
+      <div class="f-title">Отзывы</div>
+      <div class="f-chips">${reviewsChips}</div>
     </details>` : `<details class="f-more" open><summary>Ещё фильтры</summary>
       <div class="f-title">Цена</div>
       <div class="f-chips">${priceChips}</div>
       <div class="f-title">Остаток</div>
       <div class="f-chips">${stockChips}</div>
+      <div class="f-title">Рейтинг</div>
+      <div class="f-chips">${ratingChips}</div>
+      <div class="f-title">Отзывы</div>
+      <div class="f-chips">${reviewsChips}</div>
     </details>`;
   $('filters').innerHTML = `<h4>Фильтры</h4>
     ${kindBtns}
@@ -533,6 +552,8 @@ function renderFilters(){
   $('filters').querySelectorAll('[data-price]').forEach(b => b.addEventListener('click', () => { state.price = b.dataset.price; render(); }));
   $('filters').querySelectorAll('[data-stock]').forEach(b => b.addEventListener('click', () => { state.stock = b.dataset.stock; render(); }));
   $('filters').querySelectorAll('[data-reaction]').forEach(b => b.addEventListener('click', () => { state.reaction = b.dataset.reaction; render(); }));
+  $('filters').querySelectorAll('[data-rating]').forEach(b => b.addEventListener('click', () => { state.rating = b.dataset.rating; render(); }));
+  $('filters').querySelectorAll('[data-reviews]').forEach(b => b.addEventListener('click', () => { state.reviews = b.dataset.reviews; render(); }));
   const vw = $('views'); if (vw) vw.addEventListener('change', e => { state.views = e.target.value; render(); });
   const ap = $('apply-filters'); if (ap) ap.addEventListener('click', () => render());
 }
@@ -592,7 +613,32 @@ function render(){
 }
 
 
-async function openProductPage(sku){
+async function openAnalog(sku){
+  const box = document.getElementById('pmodal-body');
+  document.getElementById('pmodal').classList.add('on');
+  box.innerHTML = '<div class="panel"><h3>Подбираю аналоги на Ozon…</h3><div class="muted">Похожие, дешевле, рейтинг 4.8+ и с отзывами. Это может занять 10-20 секунд.</div></div>';
+  let d = null;
+  try { d = await (await fetch('/api/radar/analog?sku=' + encodeURIComponent(sku))).json(); } catch (e) { d = null; }
+  const items = (d && d.items) || [];
+  const header = `<div class="modal-head"><div style="flex:1"><h2>Аналоги дешевле</h2>
+    <div class="muted" style="font-size:12px">${d && d.query ? 'Запрос: ' + esc(d.query) : ''} · найдено: ${items.length}</div></div>
+    <button class="modal-close" onclick="document.getElementById('pmodal').classList.remove('on')">✕</button></div>`;
+  if (!items.length) {
+    box.innerHTML = header + `<div class="empty">${d && d.error ? 'Ошибка: ' + esc(d.error) : 'Ничего не нашлось. Попробуйте ещё раз чуть позже.'}</div>`;
+    return;
+  }
+  box.innerHTML = header + `<div class="grid">` + items.map(x => `<div class="product">
+    <a class="pic" href="https://ozon.ru/product/${esc(x.sku)}" target="_blank" rel="noopener">${x.image ? `<img src="${esc(x.image)}" alt="">` : 'фото'}</a>
+    <div class="pbody">
+      <b>${esc(x.title || ('Товар ' + x.sku))}</b>
+      <div class="pmeta">${x.rating != null ? `<span class="tag">★ ${x.rating}${x.reviews != null ? ' · ' + nf(x.reviews) + ' отз.' : ''}</span>` : ''}</div>
+      <div class="pnums"><span>${x.price != null ? `<b>${nf(x.price)} ₽</b>цена` : '<b>—</b>цена'}</span><span><b>${nf(x.shops)}</b>шопов</span><span><b>${nf(x.views)}</b>просмотры</span></div>
+      <div class="card-actions"><a class="mini" href="https://ozon.ru/product/${esc(x.sku)}" target="_blank">Открыть на Ozon</a></div>
+    </div>
+  </div>`).join('') + '</div>';
+}
+
+function openProductPage(sku){
   state.productSku = sku;
   state.tab = 'product';
   location.hash = '#product';
@@ -621,6 +667,7 @@ function renderProductPage(){
           ${x.stock != null ? stockTag(x.stock) : ''}
           ${x.category ? `<span class="tag">${esc(x.category)}</span>` : ''}
           ${x.niche ? `<span class="tag">${esc(x.niche)}</span>` : ''}
+          ${x.rating != null ? `<span class="tag">★ ${x.rating}${x.reviews != null ? ' · ' + nf(x.reviews) + ' отз.' : ''}</span>` : ''}
         </div>
         <div class="kpis" style="margin-top:10px">
           <span>потенциал<b>${x.potential != null ? x.potential + '%' : '—'}</b></span>
@@ -631,6 +678,7 @@ function renderProductPage(){
         <div class="card-actions">
           <a class="btn" href="${ozon}" target="_blank" rel="noopener">Открыть на Ozon</a>
           <button class="btn ghost" data-fav="p:${esc(sku)}">${getFav().includes('p:' + sku) ? '♥ В избранном' : '♡ В избранное'}</button>
+          <button class="btn" data-analog="${esc(sku)}">Подобрать аналог</button>
           <button class="btn ghost" data-remix-product="${esc(sku)}">✦ Ремикс</button>
         </div>
       </div>
@@ -795,6 +843,8 @@ document.body.addEventListener('click', e => {
     else alert('Нет постов с этим товаром');
     return;
   }
+  const an = e.target.closest('[data-analog]');
+  if (an) { e.preventDefault(); openAnalog(an.dataset.analog); return; }
   const ol = e.target.closest('[data-open-sku]');
   if (ol) { e.preventDefault(); openProductPage(ol.dataset.openSku); return; }
   const prod = e.target.closest('.product');
