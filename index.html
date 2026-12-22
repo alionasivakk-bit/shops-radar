@@ -219,14 +219,10 @@ async function boot(){
     const st = r.body.pipeThrough(new DecompressionStream('gzip'));
     return JSON.parse(await new Response(st).text());
   };
-  const loadPosts = async () => {
-    const m = await (await fetch('posts.json')).json();
-    let items = [];
-    for (const f of m.chunks) { items = items.concat(await loadGz(f)); }
-    return { items };
-  };
+  const meta0 = await (await fetch('posts.json')).json();
+  const first = await loadGz(meta0.chunks[0]).catch(() => ({items:[]}));
   const [a, b, t] = await Promise.all([
-    loadPosts().catch(() => ({items:[]})),
+    Promise.resolve({ items: first.items || [], total: meta0.total || 0 }),
     loadGz('products.json.gz').catch(() => ({items:[]})),
     fetch('today.json').then(r => r.json()).catch(() => null),
   ]);
@@ -235,6 +231,24 @@ async function boot(){
   if (['today','shops','products','product','mine','fav','remix','settings'].includes(h)) state.tab = h;
   setActive();
   render();
+  const total = a.total || POSTS.length;
+  if (total > POSTS.length) loadRestPosts(total);
+}
+
+async function loadRestPosts(total){
+  const loadGz = async (url) => {
+    const r = await fetch(url);
+    const st = r.body.pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(st).text());
+  };
+  const m = await (await fetch('posts.json')).json().catch(() => ({chunks:[]}));
+  for (let i = 1; i < (m.chunks || []).length; i++) {
+    try {
+      const d = await loadGz(m.chunks[i]);
+      POSTS = POSTS.concat(d.items || []);
+      render();
+    } catch(e) {}
+  }
 }
 function setActive(){
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === state.tab));
