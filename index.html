@@ -220,9 +220,10 @@ async function boot(){
     return JSON.parse(await new Response(st).text());
   };
   const meta0 = await (await fetch('posts.json')).json();
-  const first = await loadGz(meta0.chunks[0]).catch(() => ({items:[]}));
+  const first = await loadGz(meta0.chunks[0]).catch(() => []);
+  const firstItems = Array.isArray(first) ? first : (first.items || []);
   const [a, b, t] = await Promise.all([
-    Promise.resolve({ items: first.items || [], total: meta0.total || 0 }),
+    Promise.resolve({ items: firstItems, total: meta0.total || 0 }),
     loadGz('products.json.gz').catch(() => ({items:[]})),
     fetch('today.json').then(r => r.json()).catch(() => null),
   ]);
@@ -245,7 +246,8 @@ async function loadRestPosts(total){
   for (let i = 1; i < (m.chunks || []).length; i++) {
     try {
       const d = await loadGz(m.chunks[i]);
-      POSTS = POSTS.concat(d.items || []);
+      const arr = Array.isArray(d) ? d : (d.items || []);
+      POSTS = POSTS.concat(arr);
       render();
     } catch(e) {}
   }
